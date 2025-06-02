@@ -12,64 +12,111 @@ class ContentAnalyzer:
         if not api_key:
             raise ValueError("Gemini API key is required")
             
+        # Configure the generation settings
+        self.generation_config = {
+            "temperature": 0.6,
+            "top_p": 0.95,
+            "top_k": 64,
+            "max_output_tokens": 65536,
+            "response_mime_type": "application/json",
+        }
+
         genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel("gemini-2.0-flash")
+        self.model = genai.GenerativeModel(
+            model_name="gemini-2.5-flash-preview-04-17",
+            generation_config=self.generation_config,
+            system_instruction="You are a helpful assistant that provides detailed analysis and suggestions for improvement based on the provided text. You should be aware of cultural and linguistic nuances."
+        )
     
-    def analyze_introduction(self, text, speech_analysis):
-        """Analyze the introduction text with awareness of Indian English patterns"""
+    def analyze_content(self, text):
+        """Analyze the content and return evaluation as structured JSON."""
         
-        # Use the formatted text if available
-        formatted_text = speech_analysis.get("formatted_text", text)
-        
-        grammar_errors_str = ""
-        if speech_analysis["grammar_errors"]:
-            grammar_errors_str = "Grammar issues found (with consideration of Indian English):\n"
-            for i, error in enumerate(speech_analysis["grammar_errors"][:10], 1):
-                correction = f" (Suggested: {error['suggested_correction']})" if error['suggested_correction'] else ""
-                grammar_errors_str += f"{i}. {error['message']} in '{error['context']}'{correction}\n"
-        else:
-            grammar_errors_str = "No significant grammar issues detected."
-        
-        # Include Indian English specific analysis if available
-        indian_english_str = ""
-        if "indian_english_issues" in speech_analysis and speech_analysis["indian_english_issues"]:
-            indian_english_str = "Note: The following words show common Indian English pronunciation patterns:\n"
-            words_list = list(speech_analysis["indian_english_issues"].keys())[:10]
-            indian_english_str += ", ".join(words_list)
-            indian_english_str += "\nThese are not errors but natural features of Indian English pronunciation."
-        
+        word_count = len(text.split())
+
         prompt = f"""
-        Analyze the following job introduction based on these criteria:
-        
-        **Introduction:** 
-        {formatted_text}
+        Analyze the following content for its effectiveness. The content may be spoken or written. Use the evaluation criteria below and return the response strictly in the JSON format provided.
 
-        **Speech Quality Analysis:**
-        - Word Count: {speech_analysis["word_count"]} words
-        - {grammar_errors_str}
-        - {indian_english_str if indian_english_str else ""}
+        ---
+        **Content to Analyze:**  
+        {text}
 
-        **Evaluation Criteria (With Awareness of Indian English):** 
-        1. **Word Count**: Check if it has at least 125 words.
-        2. **Content Completeness**: Verify if it covers:
-        - Who You Are (Name, profession, key expertise)
-        - What You Do (Relevant skills and experience)
-        - Why You're a Good Fit (How skills align with the role)
-        - What You're Looking For (Enthusiasm for opportunity)
-        3. **Grammar Check**: Identify grammatical mistakes with consideration of Indian English patterns.
-        4. **Speech Clarity**: Evaluate with awareness that certain pronunciation patterns are standard in Indian English.
-        
-        **Report Format:** 
-        - **Total Word Count**
-        - **Criteria Met/Missing**
-        - **Grammar Observations (sensitive to Indian English)**
-        - **Speech Quality Assessment (with cultural awareness)**
-        - **Suggestions for Improvement**
+        **Speech Quality Analysis:**  
+        - Word Count: {word_count} words
+
+        ---
+        **Evaluation Criteria:**
+        - Clarity: Is the content clear and easy to understand?
+        - Engagement: Does the content engage the audience effectively?
+        - Structure: Is the content well-organized and coherent?
+        - Grammar: Are there any grammatical errors?
+        - Tone:
+            - Sentiment Score (range -1 to 1): Analyze the emotional tone. 
+                - -1 = strongly negative  
+                - 0 = neutral  
+                - 1 = strongly positive  
+            - Appropriateness: Is the tone suitable for the intended audience? Provide a brief explanation.
+        - Relevance: Is the content relevant to the topic?
+        - Suggestions: Provide specific, actionable suggestions for improving the content.
+
+        ---
+        **Output Format (JSON):**
+
+        {{
+            "word_count": <integer>,
+            "clarity": "<string>",
+            "engagement": "<string>",
+            "structure": "<string>",
+            "grammar": [
+                {{
+                    "issue": "<string>"
+                    "correction": "<string>"
+                }}
+            ],
+            "tone": {{
+                "score": <float>,
+                "appropriateness": "<string>"
+            }},
+            "relevance": "<string>",
+            "suggestions": "<string>"
+        }}
+
+        ---
+        IMPORTANT: Return only the JSON object. Do not include any extra text or explanation.
+
+        ---
+        **NOTE**:
+        If content is too short to analyze, return a JSON object with the following values:
+        {{
+            "word_count": <integer>,
+            "clarity": "N/A",
+            "engagement": "N/A",
+            "structure": "N/A",
+            "grammar": [],
+            "tone": {{
+                "score": 0.0,
+                "appropriateness": "Content too short to analyze."
+            }},
+            "relevance": "N/A",
+            "suggestions": "Content too short to analyze."
+        }}
+        If there are no grammar issues, return an empty array for the grammar field.
         """
 
         try:
             response = self.model.generate_content(prompt)
-            return response.text
+            import json
+            return json.loads(response.text)
         except Exception as e:
             print(f"Error analyzing text: {e}")
-            return "Could not analyze introduction text."
+            return {
+                "word_count": word_count,
+                "clarity": "N/A",
+                "engagement": "N/A",
+                "structure": "N/A",
+                "tone": {
+                    "score": 0.0,
+                    "appropriateness": "Could not evaluate tone due to an error."
+                },
+                "relevance": "N/A",
+                "suggestions": "Could not analyze the content due to an internal error."
+            }
