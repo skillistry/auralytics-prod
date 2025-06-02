@@ -3,9 +3,13 @@ from werkzeug.utils import secure_filename
 import uuid
 import re
 
-def allowed_file(filename):
-    """Check if uploaded file has an allowed extension"""
+def allowed_video_file(filename):
+    """Check if uploaded file has an allowed video extension"""
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in {'mp4', 'mov', 'avi', 'webm'}
+
+def allowed_resume_file(filename):
+    """Check if uploaded file has an allowed resume extension"""
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in {'pdf'}
 
 def generate_unique_filename(filename):
     """Generate a unique filename for uploaded files"""
