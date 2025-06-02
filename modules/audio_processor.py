@@ -32,17 +32,3 @@ class AudioProcessor:
             except Exception as fallback_error:
                 print(f"Fallback extraction also failed: {fallback_error}")
                 return None
-
-    @staticmethod
-    def transcribe_audio(audio_path):
-        """Convert audio to text using speech recognition"""
-        recognizer = sr.Recognizer()
-        try:
-            with sr.AudioFile(audio_path) as source:
-                audio_data = recognizer.record(source)
-                text = recognizer.recognize_google(audio_data)
-                return text
-        except Exception as e:
-            print(f"Error transcribing audio: {e}")
-            return "Could not transcribe audio"
-
