@@ -94,6 +94,7 @@ class ResumeAnalyzer:
                     
                     {{
                         "match_summary": "A thorough summary of how well the resume aligns with the job description.",
+                        "resume_score": 85,  # Example score, adjust based on your scoring logic from 0 to 100
                         "skills_match": {{
                             "matched": ["skill1", "skill2", "..."],
                             "missing": ["expected_skill1", "expected_skill2", "..."]
