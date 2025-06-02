@@ -6,12 +6,7 @@ SpeechRecognition
 moviepy
 numpy
 pandas
-spacy
-nltk
-language-tool-python
 uuid
 google-generativeai
 gunicorn
 tf-keras
-nltk
-beautifulsoup4
