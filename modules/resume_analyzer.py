@@ -36,7 +36,7 @@ class ResumeAnalyzer:
 
         genai.configure(api_key=api_key)
         self.model = genai.GenerativeModel(
-            model_name="models/gemini-2.5-pro",
+            model_name="gemini-2.5-pro",
             generation_config=self.generation_config,
             system_instruction="""
                 You are an expert HR assistant analyzing resumes against job descriptions. 
