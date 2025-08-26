@@ -23,7 +23,7 @@ class ContentAnalyzer:
 
         genai.configure(api_key=api_key)
         self.model = genai.GenerativeModel(
-            model_name="gemini-2.5-flash-preview-04-17",
+            model_name="models/gemini-2.5-pro",
             generation_config=self.generation_config,
             system_instruction="You are a helpful assistant that provides detailed analysis and suggestions for improvement based on the provided text. You should be aware of cultural and linguistic nuances."
         )
